@@ -40,6 +40,7 @@ Python/GTK processes.
   - **Explode** — push all pets away from the mouse pointer
   - **Kill this Seedy** — close the selected pet
   - **Kill all Seedys** — close every Seedy instance
+  - **Detonate all Seedys** — push every Seedy in a random direction
 - **Idle** — blinks, and every so often waves, snacks, codes on a tiny laptop, or cheers
 
 ## Animations

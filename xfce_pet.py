@@ -224,6 +224,10 @@ class SeedyManager:
         for pet in tuple(self.pets):
             pet.apply_explosion(x, y)
 
+    def detonate_all(self):
+        for pet in tuple(self.pets):
+            pet.apply_random_explosion()
+
     def kill_all(self):
         self.shutting_down = True
         for pet in tuple(self.pets):
@@ -433,6 +437,9 @@ class Seedy(Gtk.Window):
         kill_all_item = Gtk.MenuItem.new_with_label("Kill all Seedys")
         kill_all_item.connect("activate", self._on_kill_all)
         menu.append(kill_all_item)
+        detonate_all_item = Gtk.MenuItem.new_with_label("Detonate all Seedys")
+        detonate_all_item.connect("activate", self._on_detonate_all)
+        menu.append(detonate_all_item)
 
         menu.show_all()
         menu.popup_at_pointer(event)
@@ -579,6 +586,18 @@ class Seedy(Gtk.Window):
 
     def _on_kill_all(self, _item):
         self.manager.kill_all()
+
+    def _on_detonate_all(self, _item):
+        self.manager.detonate_all()
+
+    def apply_random_explosion(self):
+        angle = random.uniform(0.0, math.tau)
+        strength = random.uniform(750.0, 1150.0)
+        self.vx += math.cos(angle) * strength
+        self.vy += math.sin(angle) * strength
+        self.facing = 1 if self.vx >= 0 else -1
+        self.pending_one_shot = "dizzy"
+        self._set_anim("jump", loop=True, restart=True)
 
     def _on_physics_settings(self, _item):
         dialog = Gtk.Dialog(
