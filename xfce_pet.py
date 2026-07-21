@@ -235,6 +235,11 @@ class SeedyManager:
         self.pets.clear()
         self.shutdown()
 
+    def kill_all_except(self, survivor):
+        for pet in tuple(self.pets):
+            if pet is not survivor:
+                pet.destroy()
+
     def tick(self):
         if self.shutting_down:
             return GLib.SOURCE_REMOVE
@@ -437,6 +442,9 @@ class Seedy(Gtk.Window):
         kill_all_item = Gtk.MenuItem.new_with_label("Kill all Seedys")
         kill_all_item.connect("activate", self._on_kill_all)
         menu.append(kill_all_item)
+        kill_others_item = Gtk.MenuItem.new_with_label("Kill all Seedys but this one")
+        kill_others_item.connect("activate", self._on_kill_all_except)
+        menu.append(kill_others_item)
         detonate_all_item = Gtk.MenuItem.new_with_label("Detonate all Seedys")
         detonate_all_item.connect("activate", self._on_detonate_all)
         menu.append(detonate_all_item)
@@ -595,6 +603,9 @@ class Seedy(Gtk.Window):
 
     def _on_kill_all(self, _item):
         self.manager.kill_all()
+
+    def _on_kill_all_except(self, _item):
+        self.manager.kill_all_except(self)
 
     def _on_detonate_all(self, _item):
         self.manager.detonate_all()
