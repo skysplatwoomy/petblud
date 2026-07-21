@@ -548,6 +548,13 @@ class Seedy(Gtk.Window):
         size_percent = max(MIN_SIZE_PERCENT, min(MAX_SIZE_PERCENT, float(size_percent)))
         if size_percent == self.size_percent:
             return
+        # XFCE can keep a compositor shadow from the old mapped surface when a
+        # transparent undecorated window is resized in place.  Unmap it before
+        # changing the allocation so the new surface is classified with the
+        # existing DOCK/decorations hints when it is shown again.
+        was_visible = self.get_visible()
+        if was_visible:
+            self.hide()
         self.size_percent = size_percent
         self.width = max(1, round(WIDTH * size_percent / 100.0))
         self.height = max(1, round(HEIGHT * size_percent / 100.0))
@@ -557,6 +564,8 @@ class Seedy(Gtk.Window):
         self.y = min(max(0, self.y), max(0, self.screen_h - self.height))
         self.resize(self.width, self.height)
         self.move(round(self.x), round(self.y))
+        if was_visible:
+            self.show_all()
 
     def _on_explode(self, _item):
         display = Gdk.Display.get_default()
