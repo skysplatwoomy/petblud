@@ -527,7 +527,7 @@ class Seedy(Gtk.Window):
         label = Gtk.Label(label="How many Seedys should be spawned?")
         label.set_xalign(0)
         content.pack_start(label, False, False, 0)
-        adjustment = Gtk.Adjustment(value=1, lower=1, upper=100, step_increment=1, page_increment=5, page_size=0)
+        adjustment = Gtk.Adjustment(value=1, lower=1, upper=500, step_increment=1, page_increment=5, page_size=0)
         count = Gtk.SpinButton(adjustment=adjustment, climb_rate=1, digits=0)
         count.set_numeric(True)
         content.pack_start(count, False, False, 0)

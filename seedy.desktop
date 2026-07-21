@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Seedy Desktop Pet
+Comment=Start the Seedy desktop pet
+Exec="/home/isabel/Downloads/coding blud/vibne/Working/PetBlud/run.sh"
+TryExec="/home/isabel/Downloads/coding blud/vibne/Working/PetBlud/run.sh"
+Terminal=false
+Hidden=false
+X-GNOME-Autostart-enabled=true
+X-XFCE-Autostart-Notify=false
