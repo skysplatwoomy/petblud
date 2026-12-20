@@ -37,24 +37,6 @@ ANIM_DEFS = {
     "spin":       (10, 8, 14.0),
 }
 
-# Head-turn poses borrowed from the fall/spin rows, used when Seedy is standing
-# still and the mouse pointer is nearby.
-# name -> (row, col, mirror, centre angle in degrees; 0 = right, 90 = down)
-LOOK_DEFS = {
-    "look_right":      (9, 4, False, 0),
-    "look_down_right": (9, 6, False, 45),
-    "look_down":       (10, 1, False, 90),
-    "look_down_left":  (10, 6, False, 135),
-    "look_left":       (10, 4, False, 180),
-    "look_up_left":    (9, 1, True, -135),
-    "look_up":         (9, 0, False, -90),
-    "look_up_right":   (9, 1, False, -45),
-}
-LOOK_RADIUS_MIN = 260.0
-LOOK_RADIUS_SCALE = 2.2  # × sprite width
-LOOK_EXIT_SCALE = 1.15  # hysteresis so Seedy doesn't flicker at the edge
-LOOK_SECTOR_HYSTERESIS = 8.0  # degrees past a sector edge before switching
-
 # One-shot emotes that should finish before locomotion resumes.
 ONE_SHOTS = frozenset({"wave", "cheer", "dizzy", "eat", "code", "spin"})
 IDLE_SPECIALS = ("wave", "eat", "code", "cheer")
@@ -657,7 +639,9 @@ class SeedyManager:
         self.last = now
         self.effect_time += dt
         experiments = self.settings["experiments"]
-        pointer = self._pointer_position()
+        pointer = self._pointer_position() if (
+            experiments["mouse_force"] != "off" or experiments["shy_seedys"]
+        ) else None
         if experiments["party_mode"]:
             self.party_timer -= dt
             if self.party_timer <= 0:
@@ -923,7 +907,6 @@ class Seedy(Gtk.Window):
         self.pending_one_shot = None  # set on hard land / hop, applied when grounded
         self.special_timer = random.uniform(4.5, 5.5)
         self.code_time_remaining = 0.0
-        self.look_dir = None  # LOOK_DEFS key while watching the pointer
         self.zoomies_timer = random.uniform(3.0, 6.0)
         self.afterimage_timer = 0.0
         self.bumblebee_timer = random.uniform(0.8, 1.8)
@@ -1436,24 +1419,12 @@ class Seedy(Gtk.Window):
                     sheet.copy_area(col * SHEET_FW, row * SHEET_FH, SHEET_FW, SHEET_FH, cell, 0, 0)
                     seq.append(cell.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR))
                 frames[name] = seq
-            for name, (row, col, mirror, _angle) in LOOK_DEFS.items():
-                cell = GdkPixbuf.Pixbuf.new(
-                    sheet.get_colorspace(),
-                    sheet.get_has_alpha(),
-                    sheet.get_bits_per_sample(),
-                    SHEET_FW,
-                    SHEET_FH,
-                )
-                sheet.copy_area(col * SHEET_FW, row * SHEET_FH, SHEET_FW, SHEET_FH, cell, 0, 0)
-                if mirror:
-                    cell = cell.flip(True)
-                frames[name] = [cell.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR)]
             return frames
 
         # Static fallback: every anim is a single idle frame.
         source = GdkPixbuf.Pixbuf.new_from_file(str(idle_path))
         sprite = source.scale_simple(width, height, GdkPixbuf.InterpType.BILINEAR)
-        return {name: [sprite] for name in (*ANIM_DEFS, *LOOK_DEFS)}
+        return {name: [sprite] for name in ANIM_DEFS}
 
     def clear_background(self, _widget, context):
         context.set_operator(1)  # CAIRO_OPERATOR_SOURCE
@@ -1598,15 +1569,13 @@ class Seedy(Gtk.Window):
             if abs(self.vx) >= WALK_SPEED:
                 self.facing = 1 if self.vx > 0 else -1
                 self._set_anim("walk_right" if self.vx > 0 else "walk_left", loop=True)
-            elif self.look_dir is not None:
-                self._set_anim(self.look_dir, loop=True)
             else:
                 self._set_anim("idle", loop=True)
             return
 
         # Airborne
         if not self.gravity_enabled:
-            self._set_anim(self.look_dir or "idle", loop=True)
+            self._set_anim("idle", loop=True)
             return
         if self.vy < -40:
             self._set_anim("jump", loop=True)
@@ -1619,45 +1588,8 @@ class Seedy(Gtk.Window):
             self.frame_i = len(seq) - 1
             self._apply_frame()
 
-    def _update_look(self, pointer, on_floor, dragging):
-        """Pick a head-turn pose toward the pointer while Seedy stands still."""
-        still = (
-            not dragging
-            and math.hypot(self.vx, self.vy) < WALK_SPEED
-            and (on_floor or not self.gravity_enabled)
-        )
-        if pointer is None or not still:
-            self.look_dir = None
-            return
-        px, py = pointer
-        # Pointer over Seedy itself: just look at the viewer.
-        if self.x <= px <= self.x + self.width and self.y <= py <= self.y + self.height:
-            self.look_dir = None
-            return
-        head_x = self.x + self.width / 2
-        head_y = self.y + self.height * 0.4
-        dx, dy = px - head_x, py - head_y
-        radius = max(LOOK_RADIUS_MIN, self.width * LOOK_RADIUS_SCALE)
-        if self.look_dir is not None:
-            radius *= LOOK_EXIT_SCALE
-        if math.hypot(dx, dy) > radius:
-            self.look_dir = None
-            return
-        angle = math.degrees(math.atan2(dy, dx))
-
-        def off_centre(name):
-            return abs((angle - LOOK_DEFS[name][3] + 180.0) % 360.0 - 180.0)
-
-        best = min(LOOK_DEFS, key=off_centre)
-        if (
-            self.look_dir is not None
-            and off_centre(self.look_dir) <= 22.5 + LOOK_SECTOR_HYSTERESIS
-        ):
-            best = self.look_dir
-        self.look_dir = best
-
     def _maybe_idle_special(self, dt, on_floor):
-        if not on_floor or self.did_drag or self.look_dir is not None:
+        if not on_floor or self.did_drag:
             return
         if self._one_shot_playing() or abs(self.vx) >= WALK_SPEED:
             return
@@ -1715,9 +1647,7 @@ class Seedy(Gtk.Window):
                 self.y = random.uniform(0, max(0, self.play_bottom - self.height))
                 self.portal_timer = random.uniform(5.0, 10.0)
 
-        if pointer is None or (
-            experiments["mouse_force"] == "off" and not experiments["shy_seedys"]
-        ):
+        if pointer is None:
             return
         center_x = self.x + self.width / 2
         center_y = self.y + self.height / 2
@@ -1897,7 +1827,6 @@ class Seedy(Gtk.Window):
 
         on_floor = self.y >= floor - 1.0 and self.vy >= -1.0
         dragging = self.dragging and self.did_drag
-        self._update_look(pointer, on_floor, dragging)
         self._maybe_idle_special(dt, on_floor and not dragging)
         self._pick_anim(on_floor, impact_speed)
         if self.anim is None:

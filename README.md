@@ -43,7 +43,6 @@ Python/GTK processes.
   - **Kill all Seedys** — close every Seedy instance
   - **Kill all Seedys but this one** — close every other Seedy instance
   - **Detonate all Seedys** — push every Seedy in a random direction
-- **Move the mouse near a resting Seedy** — it turns its head to look at the pointer
 - **Idle** — blinks, and every so often waves, snacks, codes on a tiny laptop, or cheers
 
 ## Default settings
@@ -114,4 +113,3 @@ Locomotion and reactions are driven by physics:
 | Hard landing or fast throw | Dizzy or spin |
 | After a hop lands | Cheer |
 | Random idle | Wave, eat, or code |
-| Standing still, mouse nearby | Turns head to look at the pointer (8 directions) |
