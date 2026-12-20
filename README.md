@@ -45,9 +45,27 @@ Python/GTK processes.
   - **Detonate all Seedys** — push every Seedy in a random direction
 - **Idle** — blinks, and every so often waves, snacks, codes on a tiny laptop, or cheers
 
+## Default settings
+
+Out of the box (no `~/.config/seedy/settings.json` yet), Seedy starts with:
+
+| Setting | Default |
+| --- | --- |
+| Gravity | on |
+| Physics multiplier | 1.0x |
+| Size | 150% |
+| Seedy collision | on |
+| Zoomies (experiment) | on |
+| Mitosis cap | 20 |
+| Every other experiment | off |
+
+Anything you change in **Global settings...** or **Experiments...** is saved to
+`~/.config/seedy/settings.json` and overrides these defaults. Delete that file to
+go back to the defaults.
+
 ## Experiments
 
-Experiments are off by default and apply to all current and future Seedys. Open
+Experiments apply to all current and future Seedys. All of them are off by default except **Zoomies**. Open
 **Experiments...** from any Seedy's right-click menu to enable them:
 
 - **Movement** — Zoomies, Mouse force (attract or repel), and Afterimages.

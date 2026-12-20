@@ -54,10 +54,10 @@ SOCKET_PATH = RUNTIME_DIR / f"seedy-{os.getuid()}.sock"
 DEFAULT_SETTINGS = {
     "gravity": True,
     "physics_multiplier": 1.0,
-    "size_percent": 100.0,
-    "collision": False,
+    "size_percent": 150.0,
+    "collision": True,
     "experiments": {
-        "zoomies": False,
+        "zoomies": True,
         "mouse_force": "off",
         "party_mode": False,
         "afterimages": False,
@@ -125,7 +125,7 @@ def _load_experiments(value):
     except (TypeError, ValueError):
         mitosis_cap = 20
     return {
-        "zoomies": bool(value.get("zoomies", False)),
+        "zoomies": bool(value.get("zoomies", DEFAULT_SETTINGS["experiments"]["zoomies"])),
         "mouse_force": mouse_force,
         "party_mode": bool(value.get("party_mode", False)),
         "afterimages": bool(value.get("afterimages", False)),
@@ -172,7 +172,7 @@ def _load_settings():
     except (TypeError, ValueError):
         physics_multiplier = DEFAULT_SETTINGS["physics_multiplier"]
     try:
-        size_percent = float(settings.get("size_percent", 100.0))
+        size_percent = float(settings.get("size_percent", DEFAULT_SETTINGS["size_percent"]))
     except (TypeError, ValueError):
         size_percent = DEFAULT_SETTINGS["size_percent"]
     return {
